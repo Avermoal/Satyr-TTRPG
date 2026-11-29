@@ -14,13 +14,15 @@ struct playerclient{
   PSocket* tcp_socket;
   PSocket* udp_socket;
   PSocketAddress* addr;
-  GMutex mutex;
+  GRecMutex mutex;
 };
 
+/*Only for gtk-main thread setion*/
 struct playerclient* getclient(const char* ipport, const char* plname);
 
 void destroyclient(struct playerclient* pc);
 
+/*Multy thread section*/
 struct gamestate* client_get_game_state(struct playerclient* pc);
 
 #endif/*NETWORKLEVEL_CLIENT_H*/

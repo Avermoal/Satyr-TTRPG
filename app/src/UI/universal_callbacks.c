@@ -10,12 +10,6 @@ gboolean on_escape_pressed(GtkEventControllerKey* controller, guint keyval,
   if(keyval != GDK_KEY_Escape){
     return FALSE;
   }
-  /*Cancell server thread*/
-  GCancellable* servercancellable = G_CANCELLABLE(g_object_get_data(G_OBJECT(userdata), "servercancellable"));
-  g_cancellable_cancel(servercancellable);
-  g_object_unref(servercancellable);
-  servercancellable = nullptr;
-  g_object_set_data(G_OBJECT(userdata), "servercancellable", nullptr);
   /*Get interfacestack*/
   GtkStack* interfacestack = GTK_STACK(g_object_get_data(G_OBJECT(userdata), "interfacestack"));
   if(interfacestack){

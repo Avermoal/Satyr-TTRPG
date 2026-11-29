@@ -4,6 +4,8 @@
 #include <plibsys.h>
 #include <gtk/gtk.h>
 
+struct gamestate;
+
 struct masterserver{
   int32_t plids;
   PSocket* tcp_socket;
@@ -11,7 +13,7 @@ struct masterserver{
   PSocket* clients; // Must be ** not *
   PSocketAddress* addr;
   PSocketAddress* pladdrs; // Must be ** not *
-  GMutex mutex;
+  GRecMutex mutex;
 };
 
 /*Only for gtk-main thread section*/
@@ -20,7 +22,9 @@ struct masterserver* getserver();
 void destroyserver(struct masterserver* ms);
 
 /*Multy thread section*/
-void serverpolling(struct masterserver* ms);
+void server_send_game_state(PSocket* client, struct gamestate* gstate);
+
+void serverpolling(struct masterserver* ms, struct gamestate* gstate);
 
 int32_t get_server_port(struct masterserver* ms);
 

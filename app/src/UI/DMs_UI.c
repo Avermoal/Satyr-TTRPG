@@ -616,11 +616,12 @@ static void on_server_destroy(GObject* src, GAsyncResult* res, gpointer userdata
 static void on_work_with_server(GTask* task, gpointer src, gpointer userdata, GCancellable* cancellable)
 {
   struct masterserver* ms = (struct masterserver*)g_object_get_data(G_OBJECT(userdata), "masterserver");
-  if(!ms){
+  struct gamestate* gstate = (struct gamestate*)g_object_get_data(G_OBJECT(userdata), "gstate");
+  if(!ms || !gstate){
     return;
   }
   while(!g_task_return_error_if_cancelled(task)){
-    serverpolling(ms);
+    serverpolling(ms, gstate);
   }
 }
 

@@ -4,6 +4,7 @@
 #include "DisplaySystem/display_system.h"
 #include "EventsSystem/event_system.h"
 #include "UI/universal_callbacks.h"
+#include "NetworkLevel/client.h"
 
 static void on_side_menu_btn_clicked(GtkButton* btn, gpointer userdata);
 static void on_side_hide_btn_clicked(GtkButton* btn, gpointer userdata);
@@ -68,13 +69,22 @@ void create_Players_UI(gpointer userdata)
   g_signal_connect(doubleclick, "pressed", G_CALLBACK(on_click_pressed), userdata);
   g_signal_connect(doubleclick, "released", G_CALLBACK(on_click_released), userdata);
   gtk_widget_add_controller(players_ui->overlay, GTK_EVENT_CONTROLLER(doubleclick));
+  /*Set ISDM = 0*/
+  g_object_set_data(G_OBJECT(userdata), "ISDM", GINT_TO_POINTER(0));
+  /*Start client*/
+  GtkEntryBuffer* player_name_buffer = GTK_ENTRY_BUFFER(g_object_get_data(G_OBJECT(userdata), "player_name_buffer"));
+  GtkEntryBuffer* ipportbuf = GTK_ENTRY_BUFFER(g_object_get_data(G_OBJECT(userdata), "ipportbuf"));
+  struct playerclient* pc = getclient(gtk_entry_buffer_get_text(ipportbuf), gtk_entry_buffer_get_text(player_name_buffer));
+  if(!pc){
+    return;
+  }
+  g_print("Player's id: %d\n", pc->plid);
+  g_object_set_data(G_OBJECT(userdata), "playerclient", pc);
   /*Switch to players page*/
   GtkStack* interfacestack = g_object_get_data(G_OBJECT(userdata), "interfacestack");
   GtkWidget* players_page = GTK_WIDGET(gtk_builder_get_object(pls_builder, "players_page"));
   gtk_stack_add_named(interfacestack, players_page, "players_page");
   gtk_stack_set_visible_child_name(interfacestack, "players_page");
-  /*Set ISDM = 0*/
-  g_object_set_data(G_OBJECT(userdata), "ISDM", GINT_TO_POINTER(0));
   /*Unref builder*/
   g_object_unref(pls_builder);
 }

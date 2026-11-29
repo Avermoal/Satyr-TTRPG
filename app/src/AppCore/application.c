@@ -71,18 +71,18 @@ static void on_window_destroy(GtkWidget* win, GtkApplication* app)
     free(*win_p);
     *win_p = nullptr;
   }
+  /*DMs_UI free*/
   struct DMs_UI* dms_ui = (struct DMs_UI*)g_object_get_data(G_OBJECT(win), "dms_ui_data");
   if(dms_ui){
     free(dms_ui);
     g_object_set_data(G_OBJECT(win), "dms_ui_data", nullptr);
   }
-  /*Cancell server thread*/
-  GCancellable* servercancellable = G_CANCELLABLE(g_object_get_data(G_OBJECT(win), "servercancellable"));
-  if(servercancellable){
-    g_cancellable_cancel(servercancellable);
-    g_object_unref(servercancellable);
-    servercancellable = nullptr;
-    g_object_set_data(G_OBJECT(win), "servercancellable", nullptr);
+  /*Players_UI free*/
+  struct Players_UI* players_ui = (struct Players_UI*)g_object_get_data(G_OBJECT(win), "players_ui_data");
+  if(players_ui){
+    free(players_ui);
+    players_ui = nullptr;
+    g_object_set_data(G_OBJECT(win), "players_ui_data", nullptr);
   }
   /*Plibsys shutdown*/
   p_libsys_shutdown();

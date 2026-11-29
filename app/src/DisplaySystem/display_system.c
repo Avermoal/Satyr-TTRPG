@@ -39,17 +39,40 @@ void onrealize(GtkGLArea* area, gpointer userdata)
   }
   int ISDM = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(userdata), "ISDM"));
   if(!ISDM){
-    GtkEntryBuffer* player_name_buffer = GTK_ENTRY_BUFFER(g_object_get_data(G_OBJECT(userdata), "player_name_buffer"));
-    GtkEntryBuffer* ipportbuf = GTK_ENTRY_BUFFER(g_object_get_data(G_OBJECT(userdata), "ipportbuf"));
-    struct playerclient* pc = getclient(gtk_entry_buffer_get_text(ipportbuf), gtk_entry_buffer_get_text(player_name_buffer));
+    struct playerclient* pc = (struct playerclient*)g_object_get_data(G_OBJECT(userdata), "playerclient");
     if(!pc){
       return;
     }
-    g_print("Player's id: %d\n", pc->plid);
     struct gamestate* gstate = client_get_game_state(pc);
+    if(!gstate){
+      return;
+    }
     init_default_state(gstate);
-    /*Create game render data*/
+    /*Get layers types, get current scene textures paths*/
+    int32_t total = gstate->gscns[gstate->current_scene_id].lrnum;
+    uint32_t types[total];
+    const char* textures_paths[total];
+    char paths_buffer[total][512];
+    for(int32_t i = 0; i < total; ++i){
+      types[i] = gstate->gscns[gstate->current_scene_id].ls[i].type;
+      if(types[i] == GRID){
+      paths_buffer[i][0] = '\0';
+      }else if(gstate->gscns[gstate->current_scene_id].ls[i].toktype == MAP){
+        snprintf(paths_buffer[i], sizeof(paths_buffer[i]), "saves/%s/presets/atlas/%d/%d.png",
+                 gstate->gamename, gstate->current_scene_id, i);
+      }else{
+        snprintf(paths_buffer[i], sizeof(paths_buffer[i]), "saves/%s/presets/atlas/tokens_atlas.png",
+                 gstate->gamename);
+      }
+      textures_paths[i] = paths_buffer[i];
+    }
     /*Set data*/
+    g_object_set_data(G_OBJECT(userdata), "gstate", gstate);
+    /*Create game render data*/
+    if(!create_game_render_data(gstate, types, textures_paths)){
+      g_print("Can not create render data\n");
+      return;
+    }
     return;
   }
   /*Create or load game state and map*/
@@ -96,12 +119,13 @@ void onrealize(GtkGLArea* area, gpointer userdata)
       }
       textures_paths[i] = paths_buffer[i];
     }
-    /*Create game render data*/
-    if(!create_game_render_data(gstate, types, textures_paths)){
-      return;
-    }
     /*Set data*/
     g_object_set_data(G_OBJECT(userdata), "gstate", gstate);
+    /*Create game render data*/
+    if(!create_game_render_data(gstate, types, textures_paths)){
+      g_print("Can not create render data\n");
+      return;
+    }
   }
 }
 
@@ -120,6 +144,14 @@ void onunrealize(GtkGLArea* area, gpointer userdata)
   if(ISDM){
     /*Save game*/
     save_game_state(gstate);
+  }
+  /*Cancell server thread*/
+  GCancellable* servercancellable = G_CANCELLABLE(g_object_get_data(G_OBJECT(userdata), "servercancellable"));
+  if(servercancellable){
+    g_cancellable_cancel(servercancellable);
+    g_object_unref(servercancellable);
+    servercancellable = nullptr;
+    g_object_set_data(G_OBJECT(userdata), "servercancellable", nullptr);
   }
   /*Free*/
   destroy_game_state(gstate);
